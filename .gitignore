@@ -1,0 +1,36 @@
+
+# Maven build output
+target/
+
+# Logs
+logs/
+*.log
+
+# Allure generated reports and results
+allure-results/
+allure-report/
+
+# IDE files
+.classpath
+.project
+.settings/
+.idea/
+*.iml
+
+# Operating system files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# TestNG generated reports
+test-output/
