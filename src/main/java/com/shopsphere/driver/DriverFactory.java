@@ -1,17 +1,21 @@
 
 package com.shopsphere.driver;
 
-import java.io.File;
 import java.time.Duration;
+import java.util.Locale;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.PageLoadStrategy;
+
 import org.openqa.selenium.chrome.ChromeDriver;
 import org.openqa.selenium.chrome.ChromeOptions;
+
 import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.edge.EdgeOptions;
+
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.firefox.FirefoxOptions;
 
@@ -34,8 +38,9 @@ public final class DriverFactory {
         // Close an existing driver before creating another one.
         quitDriver();
 
-        String browser =
-                ConfigManager.getProperty("browser").toLowerCase();
+        String browser = ConfigManager.getProperty("browser")
+                .trim()
+                .toLowerCase(Locale.ROOT);
 
         boolean headless =
                 ConfigManager.getBoolean("headless");
@@ -62,18 +67,23 @@ public final class DriverFactory {
 
                 default:
                     throw new IllegalArgumentException(
-                            "Unsupported browser: " + browser);
+                            "Unsupported browser: " + browser
+                    );
             }
 
             DRIVER.set(driver);
 
             driver.manage().timeouts().implicitlyWait(
                     Duration.ofSeconds(
-                            ConfigManager.getInt("implicit.wait")));
+                            ConfigManager.getInt("implicit.wait")
+                    )
+            );
 
             driver.manage().timeouts().pageLoadTimeout(
                     Duration.ofSeconds(
-                            ConfigManager.getInt("page.load.timeout")));
+                            ConfigManager.getInt("page.load.timeout")
+                    )
+            );
 
             if (!headless) {
                 driver.manage().window().maximize();
@@ -81,13 +91,16 @@ public final class DriverFactory {
 
             logger.info(
                     "{} browser initialized successfully",
-                    browser);
+                    browser
+            );
 
         } catch (RuntimeException e) {
 
             logger.error(
                     "Failed to initialize browser: {}",
-                    browser, e);
+                    browser,
+                    e
+            );
 
             quitDriver();
 
@@ -95,76 +108,86 @@ public final class DriverFactory {
         }
     }
 
+    // Chrome browser configuration
     private static WebDriver createChromeDriver(boolean headless) {
-
-        String driverPath = System.getProperty("user.home")
-                + File.separator
-                + ".cache"
-                + File.separator
-                + "selenium"
-                + File.separator
-                + "chromedriver"
-                + File.separator
-                + "win64"
-                + File.separator
-                + "158.0.8127.107"
-                + File.separator
-                + "chromedriver.exe";
-
-        File driverFile = new File(driverPath);
-
-        if (!driverFile.exists() || !driverFile.isFile()) {
-            throw new IllegalStateException(
-                    "ChromeDriver executable not found: " + driverPath);
-        }
-
-        System.setProperty(
-                "webdriver.chrome.driver",
-                driverFile.getAbsolutePath());
 
         ChromeOptions options = new ChromeOptions();
 
-        options.setPageLoadStrategy(
-                org.openqa.selenium.PageLoadStrategy.EAGER);
-
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         options.addArguments("--disable-notifications");
-        options.addArguments("--remote-allow-origins=*");
 
         if (headless) {
             options.addArguments("--headless=new");
             options.addArguments("--window-size=1920,1080");
+        }
+
+        String driverPath = System.getenv("CHROMEDRIVER_PATH");
+
+        if (driverPath != null && !driverPath.isBlank()) {
+
+            java.io.File driverFile =
+                    new java.io.File(driverPath);
+
+            if (!driverFile.isFile()) {
+                throw new IllegalStateException(
+                        "Configured ChromeDriver not found: " + driverPath
+                );
+            }
+
+            System.setProperty(
+                    "webdriver.chrome.driver",
+                    driverFile.getAbsolutePath()
+            );
+
+            logger.info(
+                    "Using configured ChromeDriver: {}",
+                    driverPath
+            );
+
+        } else {
+
+            logger.info(
+                    "CHROMEDRIVER_PATH not configured. Using Selenium Manager."
+            );
         }
 
         return new ChromeDriver(options);
     }
 
+    // Firefox browser configuration
     private static WebDriver createFirefoxDriver(boolean headless) {
 
         FirefoxOptions options = new FirefoxOptions();
 
-        options.setPageLoadStrategy(
-                org.openqa.selenium.PageLoadStrategy.EAGER);
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
 
         if (headless) {
             options.addArguments("-headless");
         }
 
+        logger.info(
+                "Initializing FirefoxDriver through Selenium Manager."
+        );
+
         return new FirefoxDriver(options);
     }
 
+    // Edge browser configuration
     private static WebDriver createEdgeDriver(boolean headless) {
 
         EdgeOptions options = new EdgeOptions();
 
-        options.setPageLoadStrategy(
-                org.openqa.selenium.PageLoadStrategy.EAGER);
-
+        options.setPageLoadStrategy(PageLoadStrategy.EAGER);
         options.addArguments("--disable-notifications");
 
         if (headless) {
             options.addArguments("--headless=new");
             options.addArguments("--window-size=1920,1080");
         }
+
+        logger.info(
+                "Initializing EdgeDriver through Selenium Manager."
+        );
 
         return new EdgeDriver(options);
     }
@@ -176,7 +199,8 @@ public final class DriverFactory {
         if (driver == null) {
             throw new IllegalStateException(
                     "WebDriver is not initialized. "
-                    + "Call initDriver() before accessing it.");
+                    + "Call initDriver() before accessing it."
+            );
         }
 
         return driver;
@@ -194,10 +218,15 @@ public final class DriverFactory {
 
             try {
                 driver.quit();
+
                 logger.info("Browser closed successfully");
 
             } catch (Exception e) {
-                logger.warn("Error while closing browser", e);
+
+                logger.warn(
+                        "Error while closing browser",
+                        e
+                );
 
             } finally {
                 DRIVER.remove();
